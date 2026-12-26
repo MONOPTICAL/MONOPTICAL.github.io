@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://monoptical.github.io/sitemap.xml

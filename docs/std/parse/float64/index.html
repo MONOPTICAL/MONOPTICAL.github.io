@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>parse.float64, docs | MONOSCRIPT</title>
+  <meta name="description" content="Reads an `f64`, with a point and an exponent or without.">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MONOSCRIPT">
+  <!-- OpenGraph / social sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MONOSCRIPT">
+  <meta property="og:title" content="parse.float64, docs | MONOSCRIPT">
+  <meta property="og:description" content="Reads an `f64`, with a point and an exponent or without.">
+  <meta property="og:image" content="https://monoptical.github.io/icons/Icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="parse.float64, docs | MONOSCRIPT">
+  <meta name="twitter:description" content="Reads an `f64`, with a point and an exponent or without.">
+  <meta name="twitter:image" content="https://monoptical.github.io/icons/Icon-512.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preload" href="assets/assets/fonts/MonoTerminal.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="manifest" href="manifest.json">
+  <script>
+    (function () {
+      var themes = {
+        white: { bg: '#000000', fg: '#FFFFFF', text: '#BDBDBD', dim: '#8C8C8C', line: '#5E5E5E' },
+        amber: { bg: '#0C0700', fg: '#FFCC58', text: '#C09941', dim: '#917330', line: '#634E1F' },
+        green: { bg: '#000A02', fg: '#4CFF7C', text: '#38C05C', dim: '#2A9145', line: '#1C622F' },
+        paper: { bg: '#F8F6F0', fg: '#000000', text: '#40403E', dim: '#706F6C', line: '#9C9B97' }
+      };
+      try {
+        var saved = localStorage.getItem('ms_phosphor');
+        var t = themes[saved] || themes.white;
+        var root = document.documentElement;
+        root.style.setProperty('--bg', t.bg);
+        root.style.setProperty('--fg', t.fg);
+        root.style.setProperty('--text', t.text);
+        root.style.setProperty('--dim', t.dim);
+        root.style.setProperty('--line', t.line);
+        root.style.backgroundColor = t.bg;
+        // The switch on the site. Without it the system setting decides.
+        var motion = localStorage.getItem('ms_motion');
+        var system = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (motion === 'reduced') root.classList.add('still');
+        if (motion === 'on' || (motion === null && !system)) root.classList.add('lively');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', t.bg);
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    @font-face {
+      font-family: "Mono Terminal";
+      src: url("assets/assets/fonts/MonoTerminal.ttf");
+    }
+    :root {
+      --bg: #000000;
+      --fg: #FFFFFF;
+      --text: #BDBDBD;
+      --dim: #8C8C8C;
+      --line: #5E5E5E;
+    }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Mono Terminal", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    #bbs-boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+      color: var(--text);
+    }
+    .bbs-frame {
+      width: min(560px, 100%);
+      border: 1px solid var(--line);
+      padding: 3px;
+    }
+    .bbs-inner {
+      border: 1px solid var(--line);
+      padding: 20px 22px 18px;
+      position: relative;
+    }
+    .bbs-title {
+      position: absolute;
+      top: -11px;
+      left: 14px;
+      background: var(--bg);
+      color: var(--fg);
+      padding: 0 8px;
+      font-size: 16px;
+      line-height: 20px;
+    }
+    .bbs-line {
+      margin: 0 0 8px;
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .bbs-bright { color: var(--fg); }
+    .bbs-dim { color: var(--dim); }
+    .bbs-row {
+      display: flex;
+      font-size: 16px;
+      line-height: 24px;
+      color: var(--dim);
+    }
+    .bbs-row i {
+      flex: 1;
+      align-self: center;
+      height: 2px;
+      margin: 0 8px;
+      background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 8px);
+    }
+    .bbs-row[data-state="busy"], .bbs-row[data-state="done"] { color: var(--fg); }
+    .bbs-state { width: 16px; height: 24px; overflow: hidden; }
+    .bbs-state::before { white-space: pre; display: block; }
+    .bbs-row[data-state="done"] .bbs-state::before { content: "ok"; }
+    /* Only transform and opacity move, so the browser keeps the picture going
+       while the page itself is busy with the program. */
+    .bbs-row[data-state="busy"] .bbs-state::before {
+      content: " |\A /\A -\A \\";
+      animation: bbs-spin 0.48s steps(4, end) infinite;
+    }
+    /* Hides the page. The soft edge above the screen comes down with it. */
+    .bbs-cover {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -60vh;
+      height: 160vh;
+      background: linear-gradient(transparent, var(--bg) 60vh);
+    }
+    .bbs-frame, .bbs-logo { position: relative; }
+    /* The logo fills up as the site arrives. Two opposite moves uncover it, so
+       that nothing has to be painted again. */
+    .bbs-logo {
+      margin: 16px 0;
+      color: var(--line);
+      transform-origin: 0 0;
+    }
+    .bbs-logo svg { display: block; width: 100%; fill: currentColor; }
+    .bbs-fill, .bbs-fill svg { transition: transform 5s cubic-bezier(0.1, 0.6, 0.3, 1); }
+    .bbs-fill {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: var(--fg);
+      transform: translateX(-100%);
+    }
+    .bbs-fill svg { transform: translateX(100%); }
+    .bbs-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 2px;
+      background: var(--fg);
+    }
+    .bbs-full .bbs-fill, .bbs-full .bbs-fill svg { transition: transform 0.35s ease-out; }
+    .bbs-full .bbs-fill::after { opacity: 0; transition: opacity 0.35s; }
+    .bbs-leaving { pointer-events: none; }
+    .bbs-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: var(--fg);
+      vertical-align: -2px;
+      margin-left: 4px;
+      animation: bbs-blink 1.06s steps(1, end) infinite;
+    }
+    @keyframes bbs-spin { to { transform: translateY(-100%); } }
+    @keyframes bbs-blink { 50% { opacity: 0; } }
+    /* Turned off by the visitor. The bar still shows how far it is. */
+    .still .bbs-cursor, .still .bbs-row .bbs-state::before { animation: none; }
+    .still .bbs-fill, .still .bbs-fill svg { transition: none; }
+    #seo-content {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  </style>
+  <meta property="og:url" content="https://monoptical.github.io/docs/std/parse/float64">
+  <link rel="canonical" href="https://monoptical.github.io/docs/std/parse/float64">
+</head>
+<body>
+  <div id="bbs-boot">
+    <div class="bbs-cover"></div>
+    <div class="bbs-frame">
+      <div class="bbs-inner">
+        <div class="bbs-title">MONOSCRIPT BBS</div>
+        <p class="bbs-line bbs-dim">ATDT MONOSCRIPT</p>
+        <p class="bbs-line bbs-bright" id="bbs-status" role="status">CONNECT 9600<span class="bbs-cursor" aria-hidden="true"></span></p>
+        <div class="bbs-logo" aria-hidden="true">
+          <!-- .github/logo/logo-white.svg of the language, without its margin. -->
+          <svg viewBox="24 24 683 136"><g id="bbs-wordmark"><path d="M24,24 L33,24 L33,160 L24,160 Z"/><g transform="translate(59,42)"><path fill-rule="nonzero" d="M0,100 L0,0 L13.67,0 L27,37.9 L40.33,0 L54,0 L54,100 L38,100 L38,54.84 L27,86.1 L16,54.84 L16,100 Z"/><path fill-rule="evenodd" d="M89.96,0 H96.04 A23.96,23.96 0 0 1 120,23.96 V76.04 A23.96,23.96 0 0 1 96.04,100 H89.96 A23.96,23.96 0 0 1 66,76.04 V23.96 A23.96,23.96 0 0 1 89.96,0 Z M89.96,16 H96.04 A7.96,7.96 0 0 1 104,23.96 V76.04 A7.96,7.96 0 0 1 96.04,84 H89.96 A7.96,7.96 0 0 1 82,76.04 V23.96 A7.96,7.96 0 0 1 89.96,16 Z"/><path fill-rule="nonzero" d="M132,100 L132,0 L145.35,0 L170,59.68 L170,0 L186,0 L186,100 L169.34,100 L148,48.32 L148,100 Z"/><path fill-rule="evenodd" d="M221.96,0 H228.04 A23.96,23.96 0 0 1 252,23.96 V76.04 A23.96,23.96 0 0 1 228.04,100 H221.96 A23.96,23.96 0 0 1 198,76.04 V23.96 A23.96,23.96 0 0 1 221.96,0 Z M221.96,16 H228.04 A7.96,7.96 0 0 1 236,23.96 V76.04 A7.96,7.96 0 0 1 228.04,84 H221.96 A7.96,7.96 0 0 1 214,76.04 V23.96 A7.96,7.96 0 0 1 221.96,16 Z"/></g><g transform="translate(323,42)"><path fill-rule="nonzero" d="M54,0 H27.25 A27.25,27.25 0 0 0 27.25,54.5 H26.75 A18.25,18.25 0 0 1 26.75,91 H0 V100 H26.75 A27.25,27.25 0 0 0 26.75,45.5 H27.25 A18.25,18.25 0 0 1 27.25,9 H54 Z"/><path fill-rule="nonzero" d="M120,0 H89.4 A23.4,23.4 0 0 0 66,23.4 V76.6 A23.4,23.4 0 0 0 89.4,100 H120 V91 H89.4 A14.4,14.4 0 0 1 75,76.6 V23.4 A14.4,14.4 0 0 1 89.4,9 H120 Z"/><path fill-rule="evenodd" d="M132,100 V0 H155.75 A30.25,30.25 0 0 1 155.75,60.5 H141 V100 Z M141,9 H155.75 A21.25,21.25 0 0 1 155.75,51.5 H141 Z"/><path fill-rule="nonzero" d="M161.29,56 L186.7,100 L176.3,100 L150.9,56 Z"/><path fill-rule="nonzero" d="M199.98,0 L250.02,0 L250.02,9 L199.98,9 Z M220.5,0 L229.5,0 L229.5,100 L220.5,100 Z M199.98,91 L250.02,91 L250.02,100 L199.98,100 Z"/><path fill-rule="evenodd" d="M264,100 V0 H287.75 A30.25,30.25 0 0 1 287.75,60.5 H273 V100 Z M273,9 H287.75 A21.25,21.25 0 0 1 287.75,51.5 H273 Z"/><path fill-rule="nonzero" d="M330,0 L384,0 L384,9 L330,9 Z M352.5,0 L361.5,0 L361.5,100 L352.5,100 Z"/></g></g></svg>
+          <div class="bbs-fill"><svg viewBox="24 24 683 136"><use href="#bbs-wordmark"/></svg></div>
+        </div>
+        <div aria-hidden="true">
+          <div class="bbs-row"><span>Program</span><i></i><span class="bbs-state"></span></div>
+          <div class="bbs-row"><span>Renderer</span><i></i><span class="bbs-state"></span></div>
+          <div class="bbs-row"><span>First screen</span><i></i><span class="bbs-state"></span></div>
+        </div>
+        <p class="bbs-line bbs-dim" style="margin-top:16px">Nothing runs on trust. Types, effects and contracts checked before LLVM.</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    // flutter_bootstrap.js reports what has really arrived. Between two
+    // reports the logo only creeps towards the next one. The app says where
+    // its own logo is, and this one flies there before the page appears.
+    window.bbsBoot = (function () {
+      var boot = document.getElementById('bbs-boot');
+      var rows = boot.querySelectorAll('.bbs-row');
+      var logo = boot.querySelector('.bbs-logo');
+      var fill = logo.querySelector('.bbs-fill');
+      var target = null;
+      var reach = [0.45, 0.85, 0.97];
+      function step(n) {
+        rows.forEach(function (row, i) {
+          row.dataset.state = i < n ? 'done' : i === n ? 'busy' : '';
+        });
+        fill.getBoundingClientRect(); // Start from what is on screen now.
+        var left = 100 - 100 * (n < reach.length ? reach[n] : 1);
+        fill.style.transform = 'translateX(' + -left + '%)';
+        fill.firstElementChild.style.transform = 'translateX(' + left + '%)';
+      }
+      function aim(x, y, width) { target = { x: x, y: y, width: width }; }
+      function leave() {
+        if (boot.classList.contains('bbs-leaving')) return;
+        boot.classList.add('bbs-leaving', 'bbs-full');
+        step(3);
+        setTimeout(open, 400);
+        // Nobody has to wait for the show.
+        ['pointerdown', 'keydown', 'wheel'].forEach(function (type) {
+          window.addEventListener(type, remove, { capture: true, once: true, passive: true });
+        });
+      }
+      function open() {
+        var smooth = { duration: 600, easing: 'cubic-bezier(0.6, 0, 0.2, 1)', fill: 'forwards' };
+        var lively = document.documentElement.classList.contains('lively');
+        if (!lively || !target || !boot.animate) {
+          // Less motion: one picture dissolves into the other.
+          if (!boot.animate) return remove();
+          boot.animate({ opacity: [1, 0] }, smooth).onfinish = remove;
+          return;
+        }
+        // The logo leaves the frame, so that the frame can fade without it.
+        var from = logo.getBoundingClientRect();
+        var space = document.createElement('div');
+        space.style.cssText = 'margin:16px 0;height:' + from.height + 'px';
+        logo.replaceWith(space);
+        logo.style.cssText = 'position:absolute;margin:0;left:' + from.left +
+          'px;top:' + from.top + 'px;width:' + from.width + 'px';
+        boot.appendChild(logo);
+        boot.querySelector('.bbs-frame').animate(
+          { opacity: [1, 0] }, { duration: 300, easing: 'ease-out', fill: 'forwards' });
+        logo.animate({ transform: ['none', 'translate(' + (target.x - from.left) + 'px,' +
+          (target.y - from.top) + 'px) scale(' + target.width / from.width + ')'] }, smooth);
+        // The page appears from the top while the logo is landing. The same
+        // logo is already there, in the same place.
+        boot.querySelector('.bbs-cover').animate(
+          { transform: ['none', 'translateY(160vh)'] },
+          { duration: 1000, delay: 400, easing: 'cubic-bezier(0.45, 0, 0.4, 1)', fill: 'forwards' }
+        ).onfinish = remove;
+      }
+      function remove() { boot.remove(); }
+      function fail() {
+        rows.forEach(function (row) {
+          if (row.dataset.state === 'busy') row.dataset.state = '';
+        });
+        document.getElementById('bbs-status').textContent =
+          'NO CARRIER. Check the connection and reload the page.';
+      }
+      // A script that did not arrive.
+      window.addEventListener('error', function (e) {
+        if (e.target && e.target.tagName === 'SCRIPT') fail();
+      }, true);
+      step(0);
+      return { step: step, aim: aim, leave: leave, fail: fail };
+    })();
+  </script>
+  <main id="seo-content" aria-hidden="true">
+    <h1>parse.float64</h1>
+    <p>Reads an `f64`, with a point and an exponent or without.</p>
+    <p>[result&lt;f64&gt;]parse.float64(string: text) @pure</p>
+    <nav><ul>
+      <li><a href="/docs/std/parse/float64/example">Example</a></li>
+      <li><a href="/docs/std/parse/float64/see-also">See also</a></li>
+      <li><a href="/docs/std/parse/float64/in-the-test-suite">In the test suite</a></li>
+    </ul></nav>
+  </main>
+  <noscript>
+    <main style="max-width:720px;margin:40px auto;padding:0 20px;line-height:1.6;">
+      <h1 style="color:var(--fg);">MONOSCRIPT</h1>
+      <p>A small typed language for scripts, plugins and automation. The compiler checks types, side effects and contracts first, then LLVM turns the script into native code.</p>
+      <p>Enable JavaScript to load the interactive site, or read the source and documentation on <a href="https://github.com/MONOPTICAL/MONOSCRIPT" style="color:var(--fg);">GitHub</a>.</p>
+    </main>
+  </noscript>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      bbsBoot.leave();
+      var seo = document.getElementById('seo-content');
+      if (seo) seo.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -43,9 +43,22 @@ _flutter.buildConfig = {"engineRevision":"9cd60c2018612c4602571f959abc20236181c9
 
 // Loads the renderer from this folder instead of a CDN, so the site also works
 // without a network connection.
+const config = {
+  canvasKitBaseUrl: "canvaskit/",
+  fontFallbackBaseUrl: "assets/fallback/",
+};
+// The steps of the loading screen in index.html.
 _flutter.loader.load({
-  config: {
-    canvasKitBaseUrl: "canvaskit/",
-    fontFallbackBaseUrl: "assets/fallback/",
+  config,
+  onEntrypointLoaded: async (program) => {
+    try {
+      bbsBoot.step(1);
+      const app = await program.initializeEngine(config);
+      bbsBoot.step(2);
+      await app.runApp();
+    } catch (error) {
+      bbsBoot.fail();
+      throw error;
+    }
   },
 });
